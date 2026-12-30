@@ -214,19 +214,10 @@ Updated main README with:
 
 ### For Developers
 
-**Building:** [BUILD_GUIDE.md](BUILD_GUIDE.md)
-- Automated build
-- Manual Eclipse build
-- Troubleshooting
-
 **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - Development setup
 - Code style
 - Pull request process
-
-**Dependencies:** [docs/FIND_DEPENDENCIES.md](docs/FIND_DEPENDENCIES.md)
-- Locating Archi JARs
-- Dependency details
 
 ### For Distributors
 

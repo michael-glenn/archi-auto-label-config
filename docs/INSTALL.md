@@ -10,26 +10,21 @@ Complete guide to installing the Default Label plugin for Archi.
 
 ### Steps
 
-1. **Download** the plugin JAR file:
-   - `com.vhsystem.defaultlabel_1.0.2.jar`
+1. Download [`com.vhsystem.defaultlabel_1.0.2.archiplugin`](../com.vhsystem.defaultlabel_1.0.2.archiplugin). On its GitHub page, click the **Download raw file** icon
+2. In Archi, go to **Help → Manage Plug-ins...**
+3. Click **Install New...** and select the file you downloaded
+4. Restart Archi
+5. Check that **Tools → Manage Default Labels** appears
 
-2. **Locate** Archi's dropins folder:
-   - **Linux/Mac**: `~/.archi/dropins/`
-   - **Windows**: `%APPDATA%\Archi\dropins\`
+**Upgrading?** Uninstall the older version in **Manage Plug-ins** first. Your saved default labels are kept.
 
-3. **Copy** the JAR file to the dropins folder
+## Other Installation Methods
 
-4. **Restart** Archi completely
+Use these if you can't install from within Archi. Close Archi first, and remove any older version of the plugin from the `dropins` folder.
 
-5. **Verify** installation:
-   - Open Archi
-   - Check **Tools → Manage Default Labels** menu
+### Method 1: Copy the JAR
 
-## Detailed Installation Methods
-
-### Method 1: JAR Installation (Easiest)
-
-This is the recommended method for end users.
+Download [`com.vhsystem.defaultlabel_1.0.2.jar`](../final-plugin/com.vhsystem.defaultlabel_1.0.2.jar), then:
 
 **Linux/Mac:**
 ```bash
@@ -71,24 +66,6 @@ cp -r com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
 xcopy com.vhsystem.defaultlabel_1.0.2 %APPDATA%\Archi\dropins\com.vhsystem.defaultlabel_1.0.2\ /E /I
 
 # Restart Archi
-```
-
-### Method 3: Build from Source
-
-For developers or those who want to build from source:
-
-See [BUILD_GUIDE.md](BUILD_GUIDE.md) for complete build instructions.
-
-```bash
-# Clone repository
-git clone <repository-url>
-cd archi-auto-label-config
-
-# Build
-bash scripts/build_final.sh /path/to/archi
-
-# Install
-cp -r final-plugin/com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
 ```
 
 ## Verification
@@ -304,7 +281,7 @@ If you have multiple Archi installations:
 
 For enterprise deployments:
 
-1. Build or obtain the plugin JAR
+1. Download the plugin JAR
 2. Distribute via network share or package manager
 3. Use deployment script:
    ```bash
@@ -328,6 +305,5 @@ After installation:
 ## Support
 
 For installation issues:
-- Check [BUILD_GUIDE.md](BUILD_GUIDE.md) for build problems
 - Review Archi documentation for plugin installation
 - Check logs in **Help → Show Log**

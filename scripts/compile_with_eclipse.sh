@@ -87,7 +87,7 @@ if [ -n "$ARCHI_MODEL_JAR" ]; then
     echo ""
     echo "4. Compile:"
 else
-    echo "3. Configure dependências do Archi (veja FIND_DEPENDENCIES.md)"
+    echo "3. Configure dependências do Archi (JARs na pasta plugins do Archi)"
     echo ""
     echo "4. Compile:"
 fi

@@ -78,8 +78,7 @@ We're happy to accept pull requests:
    - Select the cloned directory
 
 3. **Configure dependencies**:
-   - See [docs/FIND_DEPENDENCIES.md](docs/FIND_DEPENDENCIES.md)
-   - Add Archi JARs to Build Path
+   - Add the JARs from the `plugins` folder of your Archi installation to the Build Path, including `com.archimatetool.model.jar` and `com.archimatetool.editor.jar` from their subfolders
 
 4. **Build**:
    - Project → Clean → Build
@@ -87,7 +86,7 @@ We're happy to accept pull requests:
 5. **Test**:
    ```bash
    bash scripts/build_final.sh /path/to/archi
-   cp -r final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
+   cp -r final-plugin/com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
    ```
 
 ## Code Style
