@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Default Label Plugin
 Bundle-SymbolicName: com.vhsystem.defaultlabel;singleton:=true
-Bundle-Version: 1.0.0.qualifier
+Bundle-Version: 1.0.2
 Bundle-Activator: com.vhsystem.defaultlabel.DefaultLabelPlugin
 Require-Bundle: com.archimatetool.model,
  com.archimatetool.editor,
@@ -11,6 +11,6 @@ Require-Bundle: com.archimatetool.model,
  org.eclipse.jface
 Bundle-ActivationPolicy: lazy
 Eclipse-AutoStart: true
-Bundle-RequiredExecutionEnvironment: JavaSE-11
+Bundle-RequiredExecutionEnvironment: JavaSE-21
 Export-Package: com.vhsystem.defaultlabel
 

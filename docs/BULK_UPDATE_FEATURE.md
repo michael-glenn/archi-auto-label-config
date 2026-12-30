@@ -4,7 +4,7 @@ Complete documentation for the bulk label update functionality.
 
 ## Overview
 
-The **Bulk Update Feature** allows you to automatically update labels for ALL existing elements in your ArchiMate models when you change label configurations. This ensures consistency across your entire model with a single click.
+The **Bulk Update Feature** allows you to update labels for existing elements in your ArchiMate models when you change label configurations. This ensures consistency across your entire model with a single click.
 
 ## How It Works
 
@@ -18,19 +18,17 @@ When you modify label configurations and click **OK**, the plugin:
 
 ### Confirmation Dialog
 
-If changes are detected, you'll see a confirmation message:
-
-```
-Labels have been modified. Do you want to update all existing 
-elements to match the new label configurations?
-
-This will process ALL diagrams in ALL models currently open 
-in your workspace, updating all diagram objects of the modified types.
-```
+If existing elements are affected, a dialog shows how many have a custom label and how many don't, and asks whether to update them.
 
 **Options:**
-- **Yes**: Updates all existing elements in all open models
-- **No**: Saves configurations but only affects newly created elements
+- **Yes**: Saves the labels and updates existing elements of the changed types in all open models
+- **No**: Saves the labels for new elements only, and leaves existing elements alone
+- **Cancel**: Returns to the list of labels without saving
+- **Also replace custom labels**: Off by default. Elements whose label was customized are only updated if this is ticked
+
+### Same Label for All Types
+
+Enter a label at the top of the dialog and click **Apply to All Types** to put it on every row. You can still edit rows before clicking **OK**. Existing elements of every type can then be updated, even those whose default label didn't change.
 
 ### Update Process
 
@@ -40,7 +38,8 @@ If you click **Yes**, the plugin:
 2. Processes every diagram in each model
 3. Recursively visits all elements in diagrams
 4. Applies new labels to matching element types
-5. Shows summary of updates performed
+5. Skips custom labels, unless you chose to replace them
+6. Applies the update as one undoable step per model
 
 ## Usage Examples
 
@@ -148,38 +147,6 @@ The plugin processes elements recursively, including:
 - **Large models** (500-1000 elements): 3-5 seconds
 - **Very large models** (1000+ elements): 5-10 seconds
 
-### Logging
-
-The plugin provides detailed console logs during bulk update:
-
-```
-[ManageLabelsDialog] Starting bulk update of all elements in workspace...
-[ManageLabelsDialog] Found 2 model(s) in workspace
-[ManageLabelsDialog] Processing model: Enterprise Architecture Model
-[ManageLabelsDialog]   Found 8 diagram(s) in this model
-[ManageLabelsDialog]   Processing diagram: Application Layer
-[ManageLabelsDialog] ✓ Updated: ApplicationComponent - Payment Service
-[ManageLabelsDialog] ✓ Updated: ApplicationComponent - Customer Portal
-[ManageLabelsDialog]   Processing diagram: Business Layer
-[ManageLabelsDialog] ✓ Updated: BusinessActor - Customer
-[ManageLabelsDialog] ✓ Updated: BusinessProcess - Order Management
-[ManageLabelsDialog]   Processing diagram: Technology Layer
-[ManageLabelsDialog] Processing model: Infrastructure Model
-[ManageLabelsDialog]   Found 3 diagram(s) in this model
-[ManageLabelsDialog]   Processing diagram: Network Architecture
-[ManageLabelsDialog] ✓ Updated: Node - Server01
-[ManageLabelsDialog] ✅ Bulk update complete!
-[ManageLabelsDialog]   Updated 15 element(s) in 11 diagram(s) across 2 model(s)
-```
-
-### Update Summary
-
-After completion, you'll see a success message:
-
-```
-Successfully updated 15 element(s) in 11 diagram(s) across 2 model(s).
-```
-
 ## Best Practices
 
 ### 1. Test First
@@ -273,6 +240,7 @@ Maintain consistency across multiple related models:
 ### Undo Support
 
 - Archi's built-in undo works for bulk updates
+- Each model has its own undo history, so undo in each model that was updated
 - Press **Ctrl+Z** (Cmd+Z on Mac) to undo changes
 - Or use **Edit → Undo**
 
@@ -305,7 +273,6 @@ Maintain consistency across multiple related models:
 1. Close unnecessary models first
 2. Close other applications to free memory
 3. Consider updating layer by layer
-4. Check console for progress messages
 
 ### Update Failed with Error
 
@@ -345,18 +312,18 @@ Before bulk update:
 
 ## Code Implementation
 
-The bulk update feature is implemented in `ManageLabelsDialog.java`:
-
-**Key Methods:**
-- `detectChanges()` - Compares original vs. current labels
-- `okPressed()` - Triggers update flow with confirmation
-- `updateAllElementsInModel()` - Coordinates bulk update
-- `processDiagram()` - Processes all elements in a diagram
-- `processElement()` - Recursively updates individual elements
+- `ManageLabelsDialog.java` finds the changed types and asks for confirmation
+- `LabelUpdate.java` finds the affected elements and updates them with undoable commands
 
 ## Version History
 
-### Version 1.0.0 (Current)
+### Version 1.0.2 (Current)
+- ✅ Updates only the changed types, and keeps custom labels by default
+- ✅ "No" saves the labels, and "Cancel" was added
+- ✅ Undo support, and updated models are marked as unsaved
+- ✅ Same label for all types
+
+### Version 1.0.0
 - ✅ Automatic change detection
 - ✅ Confirmation dialog
 - ✅ Bulk update across all open models

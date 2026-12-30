@@ -9,7 +9,7 @@ set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PROJECT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
 EXPORT_DIR="$PROJECT_DIR/final-plugin"
-PLUGIN_NAME="com.vhsystem.defaultlabel_1.0.0.qualifier"
+PLUGIN_NAME="com.vhsystem.defaultlabel_1.0.2"
 PLUGIN_OUTPUT="$EXPORT_DIR/$PLUGIN_NAME"
 
 echo "=========================================="
@@ -203,7 +203,7 @@ if [ -n "$ECLIPSE_PLUGINS" ] && [ -d "$ECLIPSE_PLUGINS" ]; then
     ECLIPSE_UI=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.ui_*.jar" 2>/dev/null | head -1)
     ECLIPSE_UI_WORKBENCH=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.ui.workbench_*.jar" 2>/dev/null | head -1)
     ECLIPSE_JFACE=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.jface_*.jar" 2>/dev/null | head -1)
-    ECLIPSE_SWT=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.swt.gtk.linux.x86_64_*.jar" 2>/dev/null | head -1)
+    ECLIPSE_SWT=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.swt.*.x86_64_*.jar" 2>/dev/null | head -1)
     ECLIPSE_OSGI=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.osgi_*.jar" 2>/dev/null | head -1)
     ECLIPSE_COMMANDS=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.core.commands_*.jar" 2>/dev/null | head -1)
     ECLIPSE_EQUINOX=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.equinox.common_*.jar" 2>/dev/null | head -1)
@@ -211,6 +211,9 @@ if [ -n "$ECLIPSE_PLUGINS" ] && [ -d "$ECLIPSE_PLUGINS" ]; then
     # Dependências EMF (necessárias para EObject, EList, etc.)
     EMF_ECORE=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.emf.ecore_*.jar" 2>/dev/null | head -1)
     EMF_COMMON=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.emf.common_*.jar" 2>/dev/null | head -1)
+    
+    # GEF (necessário para os comandos com suporte a desfazer)
+    ECLIPSE_GEF=$(find "$ECLIPSE_PLUGINS" -name "org.eclipse.gef_*.jar" 2>/dev/null | head -1)
     
     [ -n "$CORE_RUNTIME" ] && CLASSPATH="$CLASSPATH:$CORE_RUNTIME"
     [ -n "$ECLIPSE_UI" ] && CLASSPATH="$CLASSPATH:$ECLIPSE_UI"
@@ -222,6 +225,7 @@ if [ -n "$ECLIPSE_PLUGINS" ] && [ -d "$ECLIPSE_PLUGINS" ]; then
     [ -n "$ECLIPSE_EQUINOX" ] && CLASSPATH="$CLASSPATH:$ECLIPSE_EQUINOX"
     [ -n "$EMF_ECORE" ] && CLASSPATH="$CLASSPATH:$EMF_ECORE"
     [ -n "$EMF_COMMON" ] && CLASSPATH="$CLASSPATH:$EMF_COMMON"
+    [ -n "$ECLIPSE_GEF" ] && CLASSPATH="$CLASSPATH:$ECLIPSE_GEF"
     
     echo "  Adicionadas dependências do Eclipse ao classpath"
 else
@@ -273,7 +277,7 @@ if [ -z "$JAVAC_CMD" ]; then
         JAVAC_CMD="$HOME/.sdkman/candidates/java/current/bin/javac"
         JAVA_VERSION=$("$HOME/.sdkman/candidates/java/current/bin/java" -version 2>&1 | head -1)
     elif command -v javac > /dev/null 2>&1; then
-        JAVAC_CMD="javac"
+        JAVAC_CMD="$(command -v javac)"
         JAVA_VERSION=$(java -version 2>&1 | head -1)
     elif [ -f "/usr/bin/javac" ]; then
         JAVAC_CMD="/usr/bin/javac"
@@ -325,7 +329,7 @@ echo ""
 "$JAVAC_CMD" -d "$CLASSES_DIR" \
     -cp "$CLASSPATH" \
     -sourcepath "$PROJECT_DIR/src" \
-    --release 17 \
+    --release 21 \
     "$PROJECT_DIR/src/com/vhsystem/defaultlabel/"*.java \
     "$PROJECT_DIR/src/com/vhsystem/defaultlabel/dialogs/"*.java \
     "$PROJECT_DIR/src/com/vhsystem/defaultlabel/handlers/"*.java 2>&1 | tee /tmp/compile_errors.log

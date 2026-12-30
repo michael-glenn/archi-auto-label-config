@@ -1,15 +1,16 @@
 package com.vhsystem.defaultlabel.dialogs;
 
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.dialogs.MessageDialogWithToggle;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.ColumnLabelProvider;
@@ -18,457 +19,247 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.TextCellEditor;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
-import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.Text;
 
 import com.archimatetool.editor.model.IEditorModelManager;
-import com.archimatetool.model.IArchimateElement;
-import com.archimatetool.model.IArchimateModel;
-import com.archimatetool.model.IDiagramModel;
-import com.archimatetool.model.IDiagramModelArchimateObject;
-import com.archimatetool.model.IFeatures;
-import com.archimatetool.model.IFolder;
 import com.vhsystem.defaultlabel.LabelManager;
+import com.vhsystem.defaultlabel.LabelUpdate;
 
 /**
- * Dialog to manage default labels
+ * Dialog to manage default labels. Nothing is saved or updated until OK is pressed.
  */
 public class ManageLabelsDialog extends Dialog {
-    
-    private LabelManager labelManager;
+
+    private final LabelManager labelManager;
+    private final List<LabelEntry> entries = new ArrayList<>();
     private TableViewer viewer;
-    private List<LabelEntry> entries;
-    private Map<Class<?>, String> originalLabels; // Store original values to detect changes
-    
+    private Text allTypesText;
+
     public ManageLabelsDialog(Shell parentShell, LabelManager labelManager) {
         super(parentShell);
         this.labelManager = labelManager;
-        this.originalLabels = new HashMap<>();
-        setShellStyle(SWT.DIALOG_TRIM | SWT.RESIZE | SWT.MAX);
+        setShellStyle(SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL | SWT.RESIZE | SWT.MAX);
+
+        for (Class<?> type : labelManager.getElementTypes()) {
+            entries.add(new LabelEntry(type, labelManager.getDefaultLabel(type)));
+        }
+        entries.sort(Comparator.comparing(entry -> entry.typeName, String.CASE_INSENSITIVE_ORDER));
     }
-    
+
     @Override
     protected void configureShell(Shell newShell) {
         super.configureShell(newShell);
         newShell.setText("Manage Default Labels");
-        newShell.setSize(600, 500);
     }
-    
+
+    @Override
+    protected Point getInitialSize() {
+        return new Point(760, 600);
+    }
+
     @Override
     protected Control createDialogArea(Composite parent) {
         Composite container = (Composite) super.createDialogArea(parent);
-        GridLayout layout = new GridLayout(1, false);
-        layout.marginWidth = 10;
-        layout.marginHeight = 10;
-        container.setLayout(layout);
-        
-        // Instruction label
-        Label instructionLabel = new Label(container, SWT.WRAP);
-        instructionLabel.setText("Configure default labels that will be automatically applied when new elements are created:");
-        GridData gd = new GridData(SWT.FILL, SWT.CENTER, true, false);
-        gd.widthHint = 550;
-        instructionLabel.setLayoutData(gd);
-        
-        // Table
-        Table table = new Table(container, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI);
+        ((GridLayout) container.getLayout()).numColumns = 3;
+
+        createWrappedLabel(container, "New elements added to a diagram get the default label for their type. "
+                + "Double-click a label to edit it, and use \\n for a new line. Leave it empty for no default label.");
+
+        new Label(container, SWT.NONE).setText("Same label for all types:");
+
+        allTypesText = new Text(container, SWT.BORDER | SWT.SINGLE);
+        allTypesText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        allTypesText.setText(escape(LabelManager.STANDARD_LABEL));
+
+        Button allTypesButton = new Button(container, SWT.PUSH);
+        allTypesButton.setText("Apply to All Types");
+        allTypesButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> applyToAllTypes()));
+
+        allTypesText.addModifyListener(e -> allTypesButton.setEnabled(!allTypesText.getText().isBlank()));
+
+        // Enter applies the label to all types rather than pressing OK
+        allTypesText.addTraverseListener(e -> {
+            if (e.detail == SWT.TRAVERSE_RETURN) {
+                e.doit = false;
+                applyToAllTypes();
+            }
+        });
+
+        createTable(container);
+        return container;
+    }
+
+    private void createWrappedLabel(Composite parent, String text) {
+        Label label = new Label(parent, SWT.WRAP);
+        label.setText(text);
+        GridData gd = new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1);
+        gd.widthHint = 600;
+        label.setLayoutData(gd);
+    }
+
+    private void createTable(Composite parent) {
+        Table table = new Table(parent, SWT.BORDER | SWT.FULL_SELECTION);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        gd = new GridData(SWT.FILL, SWT.FILL, true, true);
+        GridData gd = new GridData(SWT.FILL, SWT.FILL, true, true, 3, 1);
         gd.heightHint = 350;
         table.setLayoutData(gd);
-        
+
         viewer = new TableViewer(table);
-        
-        // Element Type Column
+
         TableViewerColumn typeColumn = new TableViewerColumn(viewer, SWT.NONE);
-        typeColumn.getColumn().setWidth(300);
+        typeColumn.getColumn().setWidth(220);
         typeColumn.getColumn().setText("Element Type");
         typeColumn.setLabelProvider(new ColumnLabelProvider() {
             @Override
             public String getText(Object element) {
-                LabelEntry entry = (LabelEntry) element;
-                return entry.getTypeName();
+                return ((LabelEntry) element).typeName;
             }
         });
-        
-        // Default Label Column (editable)
+
         TableViewerColumn labelColumn = new TableViewerColumn(viewer, SWT.NONE);
-        labelColumn.getColumn().setWidth(250);
+        labelColumn.getColumn().setWidth(480);
         labelColumn.getColumn().setText("Default Label");
         labelColumn.setLabelProvider(new ColumnLabelProvider() {
             @Override
             public String getText(Object element) {
-                LabelEntry entry = (LabelEntry) element;
-                return entry.getLabel() != null ? entry.getLabel() : "";
+                return escape(((LabelEntry) element).label);
             }
         });
-        
-        // Editing support
+
         labelColumn.setEditingSupport(new EditingSupport(viewer) {
             @Override
             protected boolean canEdit(Object element) {
                 return true;
             }
-            
+
             @Override
             protected CellEditor getCellEditor(Object element) {
                 return new TextCellEditor(viewer.getTable());
             }
-            
+
             @Override
             protected Object getValue(Object element) {
-                LabelEntry entry = (LabelEntry) element;
-                return entry.getLabel() != null ? entry.getLabel() : "";
+                return escape(((LabelEntry) element).label);
             }
-            
+
             @Override
             protected void setValue(Object element, Object value) {
-                LabelEntry entry = (LabelEntry) element;
-                String newLabel = value.toString().trim();
-                entry.setLabel(newLabel.isEmpty() ? null : newLabel);
-                // Don't save to labelManager yet - wait for OK confirmation
+                ((LabelEntry) element).label = unescape(value.toString());
                 viewer.update(element, null);
             }
         });
-        
-        // Load data
-        loadEntries();
-        viewer.setContentProvider(new ArrayContentProvider());
+
+        viewer.setContentProvider(ArrayContentProvider.getInstance());
         viewer.setInput(entries);
-        
-        return container;
     }
-    
-    private void loadEntries() {
-        entries = new ArrayList<>();
-        Map<Class<?>, String> allLabels = labelManager.getAllDefaultLabels();
-        
-        // Get all known ArchiMate element classes
-        List<Class<? extends IArchimateElement>> elementClasses = getAllElementClasses();
-        
-        for (Class<? extends IArchimateElement> clazz : elementClasses) {
-            String label = allLabels.get(clazz);
-            entries.add(new LabelEntry(clazz, label));
-            // Store original value for comparison
-            originalLabels.put(clazz, label);
+
+    /** Puts the same label on every row. Like any other edit, this can still be cancelled. */
+    private void applyToAllTypes() {
+        String label = unescape(allTypesText.getText());
+        if (label.isEmpty()) {
+            return;
         }
-        
-        // Sort by type name
-        Collections.sort(entries, new Comparator<LabelEntry>() {
-            @Override
-            public int compare(LabelEntry e1, LabelEntry e2) {
-                return e1.getTypeName().compareToIgnoreCase(e2.getTypeName());
-            }
-        });
+        viewer.applyEditorValue();
+        for (LabelEntry entry : entries) {
+            entry.label = label;
+            entry.applied = true;
+        }
+        viewer.refresh();
     }
-    
-    @SuppressWarnings("unchecked")
-    private List<Class<? extends IArchimateElement>> getAllElementClasses() {
-        List<Class<? extends IArchimateElement>> classes = new ArrayList<>();
-        
-        // Application Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationComponent.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationCollaboration.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationInterface.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationFunction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationInteraction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationProcess.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationService.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IApplicationEvent.class);
-        
-        // Business Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessActor.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessCollaboration.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessEvent.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessFunction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessInteraction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessInterface.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessObject.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessProcess.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessRole.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IBusinessService.class);
-        
-        // Technology Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IArtifact.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyCollaboration.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IDevice.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyEvent.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyFunction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyInteraction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyInterface.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ICommunicationNetwork.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IDistributionNetwork.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.INode.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyObject.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyProcess.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ITechnologyService.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ISystemSoftware.class);
-        
-        // Physical Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ILocation.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IPath.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IEquipment.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IFacility.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IMaterial.class);
-        
-        // Data Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IDataObject.class);
-        
-        // Strategy Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IResource.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ICapability.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.ICourseOfAction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IValueStream.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IProduct.class);
-        
-        // Motivation Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IStakeholder.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IDriver.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IAssessment.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IGoal.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IOutcome.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IPrinciple.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IRequirement.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IConstraint.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IMeaning.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IValue.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IRepresentation.class);
-        
-        // Implementation & Migration Layer
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IWorkPackage.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IDeliverable.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IImplementationEvent.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IPlateau.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IGap.class);
-        
-        // Other Elements
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IJunction.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IGrouping.class);
-        classes.add((Class<? extends IArchimateElement>) com.archimatetool.model.IContract.class);
-        
-        return classes;
-    }
-    
-    @Override
-    protected void createButtonsForButtonBar(Composite parent) {
-        createButton(parent, IDialogConstants.OK_ID, IDialogConstants.OK_LABEL, true);
-    }
-    
+
     @Override
     protected void okPressed() {
-        // Detect if any labels have changed
-        boolean hasChanges = detectChanges();
-        
-        if (hasChanges) {
-            // Ask user for confirmation
-            boolean confirm = MessageDialog.openQuestion(
-                getShell(), 
-                "Update Existing Elements?", 
-                "Labels have been modified. Do you want to update all existing elements to match the new label configurations?\n\n" +
-                "This will process ALL diagrams in ALL models currently open in your workspace,\n" +
-                "updating all diagram objects of the modified types."
-            );
-            
-            if (confirm) {
-                // User confirmed: save changes and update elements
-                saveChangesToLabelManager();
-                updateAllElementsInModel();
-                super.okPressed();
-            } else {
-                // User cancelled: revert to original values
-                revertChanges();
-                super.okPressed();
+        viewer.applyEditorValue();
+
+        Map<Class<?>, String> changes = new LinkedHashMap<>();
+        for (LabelEntry entry : entries) {
+            // A label applied to all types counts even if it was already the default, so that existing elements can get it
+            if (entry.applied || !entry.label.equals(labelManager.getDefaultLabel(entry.type))) {
+                changes.put(entry.type, entry.label);
             }
-        } else {
-            // No changes: just close
+        }
+
+        if (changes.isEmpty()) {
             super.okPressed();
+            return;
         }
-    }
-    
-    /**
-     * Detects if any labels have been changed
-     */
-    private boolean detectChanges() {
-        for (LabelEntry entry : entries) {
-            String originalLabel = originalLabels.get(entry.getElementClass());
-            String currentLabel = entry.getLabel();
-            
-            // Compare considering null values
-            if (originalLabel == null && currentLabel != null) {
-                return true;
+
+        LabelUpdate update = new LabelUpdate(IEditorModelManager.INSTANCE.getModels(), changes, labelManager);
+        int standardCount = update.getStandardCount();
+        int customCount = update.getCustomCount();
+        boolean updateExisting = false;
+        boolean includeCustom = false;
+
+        if (standardCount + customCount > 0) {
+            String message = "Your default labels will be saved. Do you also want to update existing elements "
+                    + "of these types, in all open models?\n\n"
+                    + "Elements without a custom label: " + standardCount + "\n"
+                    + "Elements with a custom label: " + customCount + "\n\n"
+                    + "You can undo the update with Edit > Undo in each model.";
+            int answer;
+            if (customCount > 0) {
+                MessageDialogWithToggle dialog = MessageDialogWithToggle.openYesNoCancelQuestion(getShell(),
+                        "Update Existing Elements?", message, "Also replace custom labels", false, null, null);
+                answer = dialog.getReturnCode();
+                includeCustom = dialog.getToggleState();
             }
-            if (originalLabel != null && !originalLabel.equals(currentLabel)) {
-                return true;
+            else {
+                int button = new MessageDialog(getShell(), "Update Existing Elements?", null, message, MessageDialog.QUESTION, 0,
+                        IDialogConstants.YES_LABEL, IDialogConstants.NO_LABEL, IDialogConstants.CANCEL_LABEL).open();
+                answer = button == 0 ? IDialogConstants.YES_ID : button == 1 ? IDialogConstants.NO_ID : IDialogConstants.CANCEL_ID;
             }
-        }
-        return false;
-    }
-    
-    /**
-     * Saves all current changes to the LabelManager
-     */
-    private void saveChangesToLabelManager() {
-        System.out.println("[ManageLabelsDialog] Saving changes to LabelManager...");
-        for (LabelEntry entry : entries) {
-            labelManager.setDefaultLabel(entry.getElementClass(), entry.getLabel());
-        }
-        System.out.println("[ManageLabelsDialog] ✓ Changes saved successfully!");
-    }
-    
-    /**
-     * Reverts all changes back to original values
-     */
-    private void revertChanges() {
-        System.out.println("[ManageLabelsDialog] Reverting changes to original values...");
-        for (LabelEntry entry : entries) {
-            String originalLabel = originalLabels.get(entry.getElementClass());
-            entry.setLabel(originalLabel);
-            // Also revert in viewer to show the change
-            viewer.update(entry, null);
-        }
-        System.out.println("[ManageLabelsDialog] ✓ Changes reverted successfully!");
-    }
-    
-    /**
-     * Updates all elements in all models currently loaded in the workspace
-     * Processes ALL diagrams in each model, not just visually open ones
-     */
-    private void updateAllElementsInModel() {
-        System.out.println("[ManageLabelsDialog] Starting bulk update of all elements in workspace...");
-        
-        int updatedCount = 0;
-        int diagramCount = 0;
-        
-        // Get all models loaded in the workspace
-        List<IArchimateModel> models = IEditorModelManager.INSTANCE.getModels();
-        
-        System.out.println("[ManageLabelsDialog] Found " + models.size() + " model(s) in workspace");
-        
-        for (IArchimateModel model : models) {
-            System.out.println("[ManageLabelsDialog] Processing model: " + model.getName());
-            
-            // Process ALL diagrams in the model (not just visually open ones)
-            List<IDiagramModel> diagrams = model.getDiagramModels();
-            System.out.println("[ManageLabelsDialog]   Found " + diagrams.size() + " diagram(s) in this model");
-            
-            for (IDiagramModel diagram : diagrams) {
-                System.out.println("[ManageLabelsDialog]   Processing diagram: " + diagram.getName());
-                int count = processDiagram(diagram);
-                if (count > 0) {
-                    updatedCount += count;
-                    diagramCount++;
-                }
+
+            if (answer != IDialogConstants.YES_ID && answer != IDialogConstants.NO_ID) {
+                return; // Back to the list of labels
             }
+            updateExisting = answer == IDialogConstants.YES_ID;
         }
-        
-        System.out.println("[ManageLabelsDialog] ✅ Bulk update complete!");
-        System.out.println("[ManageLabelsDialog]   Updated " + updatedCount + " element(s) in " + diagramCount + " diagram(s)");
-        
-        // Show confirmation message
-        MessageDialog.openInformation(
-            getShell(),
-            "Update Complete",
-            "Successfully updated " + updatedCount + " element(s) in " + diagramCount + " diagram(s).\n\n" +
-            "All diagrams in " + models.size() + " model(s) were processed."
-        );
-    }
-    
-    /**
-     * Processes a diagram and all its children recursively
-     */
-    private int processDiagram(IDiagramModel diagram) {
-        int count = 0;
-        
-        for (Object child : diagram.getChildren()) {
-            count += processElement(child);
+
+        try {
+            labelManager.setDefaultLabels(changes);
         }
-        
-        return count;
-    }
-    
-    /**
-     * Processes an element and its children recursively
-     */
-    private int processElement(Object element) {
-        int count = 0;
-        
-        // Check if it's a diagram object representing an ArchiMate element
-        if (element instanceof IDiagramModelArchimateObject) {
-            IDiagramModelArchimateObject diagramObject = (IDiagramModelArchimateObject) element;
-            IArchimateElement archimateElement = diagramObject.getArchimateElement();
-            
-            if (archimateElement != null) {
-                // Get the configured label for this element type
-                String configuredLabel = labelManager.getDefaultLabel(archimateElement.getClass());
-                
-                if (configuredLabel != null && !configuredLabel.trim().isEmpty()) {
-                    // Apply the label
-                    if (diagramObject instanceof IFeatures) {
-                        IFeatures featuresObject = (IFeatures) diagramObject;
-                        featuresObject.getFeatures().putString("labelExpression", configuredLabel);
-                        count++;
-                        System.out.println("[ManageLabelsDialog] ✓ Updated: " + 
-                            archimateElement.getClass().getSimpleName() + " - " + archimateElement.getName());
-                    }
-                }
-            }
-            
-            // Process children recursively
-            for (Object child : diagramObject.getChildren()) {
-                count += processElement(child);
-            }
+        catch (IOException ex) {
+            MessageDialog.openError(getShell(), "Manage Default Labels", "The default labels could not be saved:\n" + ex.getMessage());
+            return;
         }
-        // Handle other container types if needed
-        else if (element instanceof com.archimatetool.model.IDiagramModelContainer) {
-            com.archimatetool.model.IDiagramModelContainer container = 
-                (com.archimatetool.model.IDiagramModelContainer) element;
-            for (Object child : container.getChildren()) {
-                count += processElement(child);
-            }
+
+        if (updateExisting) {
+            update.execute(includeCustom);
         }
-        
-        return count;
+
+        super.okPressed();
     }
-    
-    @Override
-    protected Point getInitialSize() {
-        return new Point(600, 500);
+
+    /** Shows line breaks as \n, because the label is edited on one line */
+    private static String escape(String label) {
+        return label.replace("\n", "\\n");
     }
-    
-    /**
-     * Helper class to represent a label entry
-     */
+
+    private static String unescape(String text) {
+        return LabelManager.normalize(text.replace("\\n", "\n"));
+    }
+
     private static class LabelEntry {
-        private Class<?> elementClass;
+        private final Class<?> type;
+        private final String typeName;
         private String label;
-        
-        public LabelEntry(Class<?> elementClass, String label) {
-            this.elementClass = elementClass;
+        private boolean applied;
+
+        LabelEntry(Class<?> type, String label) {
+            this.type = type;
+            this.typeName = LabelManager.getFriendlyClassName(type);
             this.label = label;
-        }
-        
-        public Class<?> getElementClass() {
-            return elementClass;
-        }
-        
-        public String getLabel() {
-            return label;
-        }
-        
-        public void setLabel(String label) {
-            this.label = label;
-        }
-        
-        public String getTypeName() {
-            return LabelManager.getFriendlyClassName(elementClass);
         }
     }
 }
-

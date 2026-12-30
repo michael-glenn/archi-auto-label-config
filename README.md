@@ -15,8 +15,9 @@ When working with large ArchiMate models in Archi, you often want elements to di
 ## ✨ Features
 
 - **🔄 Automatic Label Application**: Automatically applies pre-configured label expressions when new elements are added to diagrams
-- **⚡ Bulk Update**: Update ALL existing elements in your models when you change label configurations
-- **⚙️ Configurable per Element Type**: Set different default labels for all 73 ArchiMate 3.x element types
+- **⚡ Bulk Update**: Update existing elements when you change label configurations, with undo, keeping custom labels by default
+- **🧩 Same Label for All Types**: Apply one label to every element type at once
+- **⚙️ Configurable per Element Type**: Set a different default label for every ArchiMate element type
 - **🎨 User-Friendly Interface**: Easy-to-use dialog for managing default labels with inline editing
 - **💾 Persistent Configuration**: Settings are automatically saved and persist between Archi sessions
 
@@ -24,10 +25,10 @@ When working with large ArchiMate models in Archi, you often want elements to di
 
 ### Option 1: Quick Install (Recommended)
 
-1. Download the latest release: `com.vhsystem.defaultlabel_1.0.0.qualifier.jar`
+1. Download the latest release: `com.vhsystem.defaultlabel_1.0.2.jar`
 2. Copy the file to Archi's dropins folder:
    - **Linux/Mac**: `~/.archi/dropins/`
-   - **Windows**: `%USERPROFILE%\.archi\dropins\`
+   - **Windows**: `%APPDATA%\Archi\dropins\`
 3. Restart Archi
 4. Verify the plugin is installed by checking **Tools → Manage Default Labels**
 
@@ -42,7 +43,7 @@ cd archi-auto-label-config
 bash scripts/build_final.sh /path/to/archi
 
 # Install
-cp -r final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
+cp -r final-plugin/com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
 
 # Restart Archi
 ```
@@ -56,8 +57,10 @@ cp -r final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
 3. A dialog displays all ArchiMate element types with their current default labels
 4. **Double-click** any "Default Label" cell to edit
 5. Enter your label expression using Archi's syntax
-6. Click outside the cell to save
-7. Click **OK** to close the dialog
+6. Use `\n` for a new line, or leave the cell empty for no default label
+7. Click **OK** to save, or **Cancel** to discard your changes
+
+To use one label for every type, enter it at the top of the dialog and click **Apply to All Types**.
 
 ### Visual Guide
 
@@ -66,10 +69,10 @@ The **Manage Default Labels** dialog provides an intuitive interface to configur
 ![Manage Default Labels Dialog](docs/images/manage-labels-dialog.png)
 
 **Key features of the interface:**
-- **Element Type column**: Lists all 73 ArchiMate element types organized by layer
+- **Element Type column**: Lists every ArchiMate element type alphabetically
 - **Default Label column**: Shows and allows editing of the label expression for each type
 - **Editable cells**: Double-click any "Default Label" cell to modify the expression
-- **Real-time configuration**: Changes are immediately applied to newly created elements
+- **Real-time configuration**: Saved changes apply to newly created elements
 - **Persistent settings**: Your configurations are automatically saved
 
 In the example above, you can see various label patterns in use:
@@ -98,7 +101,7 @@ ${name} (${type})
 
 **Display specialization when available:**
 ```
-${name}${specialization: (}${specialization}${specialization:)}
+${name}${if:${specialization}: (${specialization})}
 ```
 
 **Show custom property:**
@@ -115,38 +118,27 @@ ${name} - ${property:Status}
 
 ### Bulk Update Feature
 
-**New in v1.0:** The plugin can update ALL existing elements when you change configurations!
+When you change default labels and click **OK**, the plugin offers to update existing elements in all open models:
 
-**Scenario:** You have 50 Application Components currently showing just `${name}`, but want to display `<<${specialization}>>\n${name}` instead.
+- **Yes** saves your labels and updates existing elements of the types you changed
+- **No** saves your labels for new elements only
+- **Cancel** goes back to the list
 
-**Solution:**
-1. Open **Tools → Manage Default Labels**
-2. Change the Application Component label to `<<${specialization}>>\n${name}`
-3. Click **OK**
-4. Plugin detects the change and asks: *"Update all existing elements?"*
-5. Click **Yes**
-6. All 50 components instantly updated across ALL open models! ✨
-
-**Benefits:**
-- 🎯 **Instant Consistency**: Update hundreds of elements in seconds
-- 🔄 **Multi-Model Support**: Updates all models open in workspace
-- 🛡️ **Safe**: Always asks for confirmation before making changes
-- 📊 **Detailed Feedback**: Shows how many elements were updated
+Custom labels are kept unless you tick **Also replace custom labels**. Each model is updated in one step that you can undo with **Edit → Undo**.
 
 See [docs/BULK_UPDATE_FEATURE.md](docs/BULK_UPDATE_FEATURE.md) for complete documentation.
 
 ## 🏗️ Supported ArchiMate Elements
 
-The plugin supports all **73 ArchiMate 3.x element types** across all layers:
+The plugin supports every element type in your version of Archi. In Archi 5.12.1 there are 61, across all layers:
 
-- **Strategy Layer** (6 elements): Resource, Capability, CourseOfAction, ValueStream
-- **Business Layer** (13 elements): BusinessActor, BusinessRole, BusinessProcess, BusinessService, etc.
-- **Application Layer** (8 elements): ApplicationComponent, ApplicationFunction, ApplicationService, etc.
-- **Technology Layer** (10 elements): Node, Device, SystemSoftware, TechnologyService, etc.
-- **Physical Layer** (4 elements): Equipment, Facility, DistributionNetwork, Material
-- **Motivation Layer** (10 elements): Stakeholder, Driver, Goal, Outcome, Principle, Requirement, etc.
-- **Implementation & Migration Layer** (6 elements): WorkPackage, Deliverable, Plateau, Gap
-- **Other Elements** (16 elements): Location, Grouping, Junction, AndJunction, OrJunction, etc.
+- **Strategy**: Resource, Capability, Course of Action, Value Stream
+- **Business**: Business Actor, Business Role, Business Process, Business Service, etc.
+- **Application**: Application Component, Application Function, Application Service, etc.
+- **Technology and Physical**: Node, Device, System Software, Equipment, Facility, etc.
+- **Motivation**: Stakeholder, Driver, Goal, Outcome, Principle, Requirement, etc.
+- **Implementation & Migration**: Work Package, Deliverable, Plateau, Gap, etc.
+- **Other**: Location, Grouping, Junction
 
 ## 🔧 Technical Details
 
@@ -154,16 +146,16 @@ The plugin supports all **73 ArchiMate 3.x element types** across all layers:
 
 - **Plugin Type**: Eclipse/OSGi plugin for Archi
 - **Activation**: Uses `org.eclipse.ui.startup` extension point for early initialization
-- **Pattern**: Singleton pattern with static initialization for reliability
 - **Event Handling**: Listens to `IEditorModelManager.PROPERTY_ECORE_EVENT` for element creation
-- **Storage**: Preferences stored in Archi's plugin preferences system
+- **Storage**: `default_labels.properties` in the plugin's state folder
 
 ### Key Components
 
 ```
 src/com/vhsystem/defaultlabel/
 ├── DefaultLabelPlugin.java        # Main plugin activator
-├── LabelManager.java              # Core logic (singleton)
+├── LabelManager.java              # Default labels, applied to new elements
+├── LabelUpdate.java               # Undoable update of existing elements
 ├── StartupHandler.java            # Early startup initialization
 ├── dialogs/
 │   └── ManageLabelsDialog.java    # Configuration UI
@@ -200,31 +192,20 @@ archi-auto-label-config/
 # Build the plugin
 bash scripts/build_final.sh /path/to/archi
 
-# Output will be in: final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier/
+# Output will be in: final-plugin/com.vhsystem.defaultlabel_1.0.2/
 ```
 
 ### Debugging
 
-To see plugin debug messages:
-
-```bash
-# Run Archi from terminal
-/path/to/Archi/Archi
-
-# Look for messages starting with:
-# [DefaultLabel]
-# [LabelManager]
-```
+Errors are written to Archi's log. On Windows: `%APPDATA%\Archi\.metadata\.log`
 
 ## 📝 Configuration Files
 
 ### Default Labels Storage
 
-Labels are stored in Archi's plugin preferences:
-- **Linux/Mac**: `~/.archi/config/org.eclipse.core.runtime/.settings/`
-- **Windows**: `%USERPROFILE%\.archi\config\org.eclipse.core.runtime\.settings\`
+Labels are stored in `default_labels.properties`, in the plugin's folder inside Archi's data folder. On Windows:
 
-File: `com.vhsystem.defaultlabel.prefs`
+`%APPDATA%\Archi\.metadata\.plugins\com.vhsystem.defaultlabel\default_labels.properties`
 
 ### Menu Integration
 
@@ -263,7 +244,7 @@ The plugin adds a menu item to Archi's Tools menu using the standard Eclipse men
 
 ### Still having issues?
 
-Check the console output for messages starting with `[DefaultLabel]` or `[LabelManager]` for diagnostic information.
+Look for `com.vhsystem.defaultlabel` in Archi's log (on Windows, `%APPDATA%\Archi\.metadata\.log`).
 
 ## 🤝 Contributing
 
@@ -313,6 +294,16 @@ This project is licensed under the MIT License - see the [docs/LICENSE](docs/LIC
 - [docs/EXPORT_INSTRUCTIONS.txt](docs/EXPORT_INSTRUCTIONS.txt) - Eclipse export procedures
 
 ## 🔄 Version History
+
+### Version 1.0.2
+- Same label for all types
+- Bulk updates keep custom labels by default and can be undone
+- Fixes for labels lost, reset or restored unexpectedly
+
+### Version 1.0.1
+- Fixed the plugin failing to load in Archi 5.12.1
+
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for details.
 
 ### Version 1.0.0
 - ✨ Initial release
