@@ -1,6 +1,6 @@
 # Archi Default Label Plugin
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](docs/LICENSE)
 [![Archi](https://img.shields.io/badge/Archi-5.6+-green.svg)](https://www.archimatetool.com/)
 [![Java](https://img.shields.io/badge/Java-21+-orange.svg)](https://www.oracle.com/java/)
 
@@ -27,30 +27,26 @@ When working with large ArchiMate models in Archi, you often want elements to di
 
 ## 📦 Installation
 
-### Option 1: Quick Install (Recommended)
+### Option 1: Install from Archi (Recommended)
 
-1. Download the latest release: `com.vhsystem.defaultlabel_1.0.2.jar`
-2. Copy the file to Archi's dropins folder:
-   - **Linux/Mac**: `~/.archi/dropins/`
+1. Download [`com.vhsystem.defaultlabel_1.0.2.archiplugin`](com.vhsystem.defaultlabel_1.0.2.archiplugin). On its GitHub page, click the **Download raw file** icon
+2. In Archi, go to **Help → Manage Plug-ins...**
+3. Click **Install New...** and select the file you downloaded
+4. Restart Archi
+5. Check that **Tools → Manage Default Labels** appears
+
+**Upgrading?** Uninstall the older version in **Manage Plug-ins** first. Your saved default labels are kept.
+
+### Option 2: Copy the File Manually
+
+Use this if you can't install from within Archi.
+
+1. Close Archi
+2. Download [`com.vhsystem.defaultlabel_1.0.2.jar`](final-plugin/com.vhsystem.defaultlabel_1.0.2.jar)
+3. Copy it to Archi's `dropins` folder, and remove any older version of the plugin from there:
    - **Windows**: `%APPDATA%\Archi\dropins\`
-3. Restart Archi
-4. Verify the plugin is installed by checking **Tools → Manage Default Labels**
-
-### Option 2: Build from Source
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd archi-auto-label-config
-
-# Build the plugin (requires Archi installation)
-bash scripts/build_final.sh /path/to/archi
-
-# Install
-cp -r final-plugin/com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
-
-# Restart Archi
-```
+   - **Linux/Mac**: `~/.archi/dropins/`
+4. Start Archi
 
 ## 🚀 Usage
 
@@ -186,23 +182,11 @@ src/com/vhsystem/defaultlabel/
 ```
 archi-auto-label-config/
 ├── src/                          # Source code
-├── scripts/
-│   ├── build_final.sh           # Build script
-│   └── ...
-├── final-plugin/                # Compiled plugin output
+├── final-plugin/                # Plugin files
 ├── META-INF/
 │   └── MANIFEST.MF              # OSGi manifest
 ├── plugin.xml                   # Plugin extension points
 └── README.md                    # This file
-```
-
-### Building
-
-```bash
-# Build the plugin
-bash scripts/build_final.sh /path/to/archi
-
-# Output will be in: final-plugin/com.vhsystem.defaultlabel_1.0.2/
 ```
 
 ### Debugging
@@ -266,8 +250,7 @@ Contributions are welcome! Please feel free to submit pull requests or open issu
 2. Import into Eclipse IDE with PDE (Plugin Development Environment)
 3. Set target platform to your Archi installation
 4. Make your changes
-5. Test with `bash scripts/build_final.sh`
-6. Submit a pull request
+5. Submit a pull request
 
 See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for detailed contribution guidelines.
 
@@ -292,8 +275,6 @@ This project is licensed under the MIT License - see the [docs/LICENSE](docs/LIC
 - [docs/BULK_UPDATE_FEATURE.md](docs/BULK_UPDATE_FEATURE.md) - Bulk update documentation
 
 ### Developer Guides
-- [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) - Build from source instructions
-- [docs/FIND_DEPENDENCIES.md](docs/FIND_DEPENDENCIES.md) - Locating Archi dependencies
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) - Contribution guidelines
 - [docs/DISTRIBUTION_GUIDE.md](docs/DISTRIBUTION_GUIDE.md) - Distribution instructions
 
@@ -301,7 +282,6 @@ This project is licensed under the MIT License - see the [docs/LICENSE](docs/LIC
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) - Version history and changelog
 - [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md) - Complete project overview
 - [docs/LICENSE](docs/LICENSE) - MIT License
-- [docs/EXPORT_INSTRUCTIONS.txt](docs/EXPORT_INSTRUCTIONS.txt) - Eclipse export procedures
 
 ## 🔄 Version History
 

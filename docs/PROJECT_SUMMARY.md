@@ -98,9 +98,6 @@ Plugin Architecture:
 
 | File | Purpose | Audience |
 |------|---------|----------|
-| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Build from source | Developers |
-| [FIND_DEPENDENCIES.md](FIND_DEPENDENCIES.md) | Locating Archi JARs | Developers |
-| [EXPORT_INSTRUCTIONS.txt](EXPORT_INSTRUCTIONS.txt) | Eclipse export procedures | Developers |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines | Contributors |
 
 ### Distribution Documentation
@@ -129,10 +126,7 @@ archi-auto-label-config/
 ├── docs/                             # Documentation
 │   ├── QUICK_START.md
 │   ├── INSTALL.md
-│   ├── BUILD_GUIDE.md
 │   ├── BULK_UPDATE_FEATURE.md
-│   ├── FIND_DEPENDENCIES.md
-│   ├── EXPORT_INSTRUCTIONS.txt
 │   └── images/
 │       └── manage-labels-dialog.png  # UI screenshot
 │
@@ -145,9 +139,6 @@ archi-auto-label-config/
 ├── final-plugin/                     # Compiled plugin (ready to use)
 │   ├── com.vhsystem.defaultlabel_1.0.0.qualifier/
 │   └── com.vhsystem.defaultlabel_1.0.0.qualifier.jar
-│
-├── export/                           # Export workspace
-│   └── plugins/                     # Eclipse export structure
 │
 ├── META-INF/
 │   └── MANIFEST.MF                  # OSGi manifest
@@ -185,8 +176,6 @@ bash scripts/build_final.sh /path/to/archi
 2. Configure Archi dependencies
 3. Project → Clean → Build
 4. Export as deployable plugin
-
-See [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) for details.
 
 ## 📦 Installation
 

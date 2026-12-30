@@ -219,9 +219,7 @@ ls -la ~/.archi/dropins/
 
 ## 📚 Related Documentation
 
-- [BUILD_GUIDE.md](../docs/BUILD_GUIDE.md) - Complete build instructions
 - [INSTALL.md](../docs/INSTALL.md) - Installation guide
-- [FIND_DEPENDENCIES.md](../docs/FIND_DEPENDENCIES.md) - Dependency locations
 - [QUICK_START.md](../docs/QUICK_START.md) - Quick start guide
 
 ## ⚙️ Script Maintenance
@@ -263,5 +261,5 @@ ls -la ~/.archi/dropins/
 
 ---
 
-Return to [Main README](../README.md) | [Build Guide](../docs/BUILD_GUIDE.md)
+Return to [Main README](../README.md)
 

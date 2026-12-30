@@ -4,19 +4,13 @@ Get started with the Archi Default Label plugin in 5 minutes!
 
 ## ⚡ Installation (2 minutes)
 
-1. **Download** the plugin JAR:
-   - `com.vhsystem.defaultlabel_1.0.2.jar`
+1. Download [`com.vhsystem.defaultlabel_1.0.2.archiplugin`](../com.vhsystem.defaultlabel_1.0.2.archiplugin). On its GitHub page, click the **Download raw file** icon
+2. In Archi, go to **Help → Manage Plug-ins...**
+3. Click **Install New...** and select the file you downloaded
+4. Restart Archi
+5. Check that **Tools → Manage Default Labels** appears
 
-2. **Copy** to Archi's dropins folder:
-   ```bash
-   # Linux/Mac
-   cp com.vhsystem.defaultlabel_1.0.2.jar ~/.archi/dropins/
-   
-   # Windows
-   copy com.vhsystem.defaultlabel_1.0.2.jar %APPDATA%\Archi\dropins\
-   ```
-
-3. **Restart** Archi completely
+To copy the file by hand instead, see [INSTALL.md](INSTALL.md).
 
 ## 🎯 First Use (3 minutes)
 
@@ -159,7 +153,7 @@ Shows: "Process Name (Specialization)" only if specialization exists.
 
 ## ✅ Verification Checklist
 
-- [ ] Plugin JAR copied to dropins folder
+- [ ] Plugin installed from **Help → Manage Plug-ins...**
 - [ ] Archi restarted completely
 - [ ] **Tools → Manage Default Labels** menu appears
 - [ ] Dialog opens and shows element types table
@@ -214,7 +208,6 @@ Now that you're set up:
 
 - [Full README](../README.md) - Complete feature documentation
 - [INSTALL.md](INSTALL.md) - Detailed installation guide
-- [BUILD_GUIDE.md](BUILD_GUIDE.md) - Build from source
 - [BULK_UPDATE_FEATURE.md](BULK_UPDATE_FEATURE.md) - Bulk update details
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [CHANGELOG.md](CHANGELOG.md) - Version history

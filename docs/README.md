@@ -16,9 +16,6 @@ Welcome to the documentation directory for the Archi Default Label Plugin!
 
 | Document | Description | For |
 |----------|-------------|-----|
-| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Build from source instructions | Developers |
-| [FIND_DEPENDENCIES.md](FIND_DEPENDENCIES.md) | Locating Archi dependencies | Developers |
-| [EXPORT_INSTRUCTIONS.txt](EXPORT_INSTRUCTIONS.txt) | Eclipse export procedures | Developers |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines | Contributors |
 
 ### Project Information
@@ -44,9 +41,6 @@ Welcome to the documentation directory for the Archi Default Label Plugin!
 **...understand bulk updates**
 → Check [BULK_UPDATE_FEATURE.md](BULK_UPDATE_FEATURE.md)
 
-**...build from source**
-→ Follow [BUILD_GUIDE.md](BUILD_GUIDE.md)
-
 **...contribute to the project**
 → See [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -71,9 +65,6 @@ docs/
 │   └── BULK_UPDATE_FEATURE.md     # Bulk update docs
 │
 ├── Developer Documentation
-│   ├── BUILD_GUIDE.md             # Build instructions
-│   ├── FIND_DEPENDENCIES.md       # Dependency guide
-│   ├── EXPORT_INSTRUCTIONS.txt    # Eclipse export
 │   └── CONTRIBUTING.md            # Contribution guide
 │
 ├── Project Information
@@ -98,7 +89,6 @@ Documentation is updated with each release. Check [CHANGELOG.md](CHANGELOG.md) f
 ## 💡 Need Help?
 
 - **Users:** Start with [QUICK_START.md](QUICK_START.md)
-- **Developers:** Check [BUILD_GUIDE.md](BUILD_GUIDE.md)
 - **Contributors:** Read [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Issues:** See main [README.md](../README.md) for support info
 
