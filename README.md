@@ -68,21 +68,27 @@ To use one label for every type, enter it at the top of the dialog and click **A
 
 ### Visual Guide
 
-The **Manage Default Labels** dialog provides an intuitive interface to configure label expressions for each ArchiMate element type:
+The **Manage Default Labels** dialog lets you set the default label for each ArchiMate element type, or one label for all of them:
 
 ![Manage Default Labels Dialog](docs/images/manage-labels-dialog.png)
 
-**Key features of the interface:**
+**What's in the dialog:**
+- **Same label for all types**: Enter a label here and click **Apply to All Types** to put it on every row. The box starts with the plugin's built-in label. You can still edit individual rows afterwards
 - **Element Type column**: Lists every ArchiMate element type alphabetically
-- **Default Label column**: Shows and allows editing of the label expression for each type
-- **Editable cells**: Double-click any "Default Label" cell to modify the expression
-- **Real-time configuration**: Saved changes apply to newly created elements
-- **Persistent settings**: Your configurations are automatically saved
+- **Default Label column**: Shows the label for each type. Double-click a cell to edit it, use `\n` for a new line, or leave it empty for no default label
+- **OK**: Saves your labels, so they apply to new elements and are kept between Archi sessions. If existing elements are affected, the plugin asks whether to update them too (see [Bulk Update Feature](#bulk-update-feature))
+- **Cancel**: Closes the dialog without saving anything
 
-In the example above, you can see various label patterns in use:
-- Some elements use `<<${specialization}>>\n${name}` to show specialization above the name
-- Business Actor simply uses `${name}` to display only the element name
-- The table makes it easy to maintain consistency across your ArchiMate models
+In the example above, every type has the same label:
+
+```
+${if:${specialization}:<<${specialization}>>\n}${property:ID}\n${name}
+```
+
+It has three parts:
+- `${if:${specialization}:<<${specialization}>>\n}` shows the specialization on its own line, and nothing if the element has no specialization
+- `${property:ID}\n` shows the element's `ID` property on the next line
+- `${name}` shows the element's name
 
 ### Supported Label Expression Variables
 
