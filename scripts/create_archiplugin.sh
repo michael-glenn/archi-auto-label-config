@@ -8,9 +8,9 @@ set -e
 # Detecta o diretório do projeto automaticamente
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PROJECT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
-PLUGIN_SOURCE="$PROJECT_DIR/final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier"
+PLUGIN_SOURCE="$PROJECT_DIR/final-plugin/com.vhsystem.defaultlabel_1.0.2"
 OUTPUT_DIR="$PROJECT_DIR"
-PLUGIN_NAME="com.vhsystem.defaultlabel_1.0.0.qualifier"
+PLUGIN_NAME="com.vhsystem.defaultlabel_1.0.2"
 JAR_FILE="$PROJECT_DIR/final-plugin/${PLUGIN_NAME}.jar"
 ARCHIPLUGIN_FILE="$OUTPUT_DIR/${PLUGIN_NAME}.archiplugin"
 

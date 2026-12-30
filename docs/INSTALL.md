@@ -5,17 +5,17 @@ Complete guide to installing the Default Label plugin for Archi.
 ## Quick Installation (Recommended)
 
 ### Requirements
-- Archi 4.x or 5.x installed
-- Java 11 or higher
+- Archi 5.6 or later (1.0.2 was built against 5.12.1)
+- Java 21, which is included with Archi 5.6 and later
 
 ### Steps
 
 1. **Download** the plugin JAR file:
-   - `com.vhsystem.defaultlabel_1.0.0.qualifier.jar`
+   - `com.vhsystem.defaultlabel_1.0.2.jar`
 
 2. **Locate** Archi's dropins folder:
    - **Linux/Mac**: `~/.archi/dropins/`
-   - **Windows**: `%USERPROFILE%\.archi\dropins\`
+   - **Windows**: `%APPDATA%\Archi\dropins\`
 
 3. **Copy** the JAR file to the dropins folder
 
@@ -37,7 +37,7 @@ This is the recommended method for end users.
 mkdir -p ~/.archi/dropins/
 
 # Copy the plugin
-cp com.vhsystem.defaultlabel_1.0.0.qualifier.jar ~/.archi/dropins/
+cp com.vhsystem.defaultlabel_1.0.2.jar ~/.archi/dropins/
 
 # Restart Archi
 ```
@@ -45,10 +45,10 @@ cp com.vhsystem.defaultlabel_1.0.0.qualifier.jar ~/.archi/dropins/
 **Windows:**
 ```cmd
 # Create dropins directory if it doesn't exist
-mkdir %USERPROFILE%\.archi\dropins
+mkdir %APPDATA%\Archi\dropins
 
 # Copy the plugin
-copy com.vhsystem.defaultlabel_1.0.0.qualifier.jar %USERPROFILE%\.archi\dropins\
+copy com.vhsystem.defaultlabel_1.0.2.jar %APPDATA%\Archi\dropins\
 
 # Restart Archi from Start Menu
 ```
@@ -60,7 +60,7 @@ If you have the unpacked plugin folder:
 **Linux/Mac:**
 ```bash
 # Copy the plugin folder
-cp -r com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
+cp -r com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
 
 # Restart Archi
 ```
@@ -68,7 +68,7 @@ cp -r com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
 **Windows:**
 ```cmd
 # Copy the plugin folder
-xcopy com.vhsystem.defaultlabel_1.0.0.qualifier %USERPROFILE%\.archi\dropins\com.vhsystem.defaultlabel_1.0.0.qualifier\ /E /I
+xcopy com.vhsystem.defaultlabel_1.0.2 %APPDATA%\Archi\dropins\com.vhsystem.defaultlabel_1.0.2\ /E /I
 
 # Restart Archi
 ```
@@ -88,7 +88,7 @@ cd archi-auto-label-config
 bash scripts/build_final.sh /path/to/archi
 
 # Install
-cp -r final-plugin/com.vhsystem.defaultlabel_1.0.0.qualifier ~/.archi/dropins/
+cp -r final-plugin/com.vhsystem.defaultlabel_1.0.2 ~/.archi/dropins/
 ```
 
 ## Verification
@@ -121,13 +121,6 @@ If the plugin doesn't appear:
    - `defaultlabel`
    - `com.vhsystem.defaultlabel`
 
-3. Common log messages:
-   ```
-   [DefaultLabel] Plugin starting...
-   [LabelManager] Initializing LabelManager singleton...
-   [LabelManager] LabelManager initialized successfully
-   ```
-
 ### Command-Line Verification
 
 Run Archi with console logging to see debug messages:
@@ -147,7 +140,7 @@ Run Archi with console logging to see debug messages:
 After installation, the structure should be:
 
 ```
-~/.archi/dropins/com.vhsystem.defaultlabel_1.0.0.qualifier/
+~/.archi/dropins/com.vhsystem.defaultlabel_1.0.2/
 ├── META-INF/
 │   └── MANIFEST.MF
 ├── plugin.xml
@@ -199,7 +192,7 @@ After installation, the structure should be:
    rm -rf ~/.archi/configuration/org.eclipse.osgi/
    
    # Windows
-   del /s /q %USERPROFILE%\.archi\configuration\org.eclipse.osgi\
+   del /s /q %APPDATA%\Archi\config\org.eclipse.osgi\
    ```
    Then restart Archi
 
@@ -217,7 +210,7 @@ After installation, the structure should be:
 
 1. Check logs (**Help → Show Log**)
 2. Verify all plugin files are present
-3. Ensure Java 11+ is being used by Archi
+3. Ensure Java 21+ is being used by Archi
 4. Try reinstalling the plugin
 
 ### Labels Not Applied Automatically
@@ -271,16 +264,12 @@ To remove the plugin:
    rm -rf ~/.archi/dropins/com.vhsystem.defaultlabel*
    
    # Windows
-   del /s /q %USERPROFILE%\.archi\dropins\com.vhsystem.defaultlabel*
+   del /s /q %APPDATA%\Archi\dropins\com.vhsystem.defaultlabel*
    ```
 
-3. **Clear Configuration (optional):**
-   ```bash
-   # Linux/Mac
-   rm ~/.archi/.metadata/.plugins/com.vhsystem.defaultlabel.prefs
-   
-   # Windows
-   del %USERPROFILE%\.archi\.metadata\.plugins\com.vhsystem.defaultlabel.prefs
+3. **Clear Configuration (optional):** delete the plugin's settings folder. On Windows:
+   ```cmd
+   rmdir /s /q %APPDATA%\Archi\.metadata\.plugins\com.vhsystem.defaultlabel
    ```
 
 4. **Restart Archi**
@@ -289,39 +278,16 @@ To remove the plugin:
 
 ### Default Labels Location
 
-Plugin settings are stored in:
-
-**Linux/Mac:**
-```
-~/.archi/configuration/.settings/com.vhsystem.defaultlabel.prefs
-```
+Default labels are stored in `default_labels.properties`, in the plugin's folder inside Archi's data folder.
 
 **Windows:**
 ```
-%USERPROFILE%\.archi\configuration\.settings\com.vhsystem.defaultlabel.prefs
+%APPDATA%\Archi\.metadata\.plugins\com.vhsystem.defaultlabel\default_labels.properties
 ```
 
-### Backup Configuration
+### Back Up and Restore
 
-To backup your label configurations:
-
-```bash
-# Linux/Mac
-cp ~/.archi/configuration/.settings/com.vhsystem.defaultlabel.prefs ~/backup/
-
-# Windows
-copy %USERPROFILE%\.archi\configuration\.settings\com.vhsystem.defaultlabel.prefs C:\backup\
-```
-
-### Restore Configuration
-
-```bash
-# Linux/Mac
-cp ~/backup/com.vhsystem.defaultlabel.prefs ~/.archi/configuration/.settings/
-
-# Windows
-copy C:\backup\com.vhsystem.defaultlabel.prefs %USERPROFILE%\.archi\configuration\.settings\
-```
+Close Archi, then copy `default_labels.properties` to a safe place, or copy it back to restore it.
 
 ## Multiple Archi Installations
 
@@ -343,7 +309,7 @@ For enterprise deployments:
 3. Use deployment script:
    ```bash
    #!/bin/bash
-   PLUGIN_JAR="com.vhsystem.defaultlabel_1.0.0.qualifier.jar"
+   PLUGIN_JAR="com.vhsystem.defaultlabel_1.0.2.jar"
    DROPINS="$HOME/.archi/dropins"
    
    mkdir -p "$DROPINS"

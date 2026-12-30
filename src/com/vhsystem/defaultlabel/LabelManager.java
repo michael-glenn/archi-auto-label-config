@@ -4,462 +4,213 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.WeakHashMap;
 
-import org.eclipse.core.runtime.IPath;
-import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EClassifier;
+import org.eclipse.swt.widgets.Display;
 
+import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateElement;
-import com.archimatetool.model.IArchimateRelationship;
-import com.archimatetool.model.IAccessRelationship;
-import com.archimatetool.model.IAggregationRelationship;
-import com.archimatetool.model.IAssignmentRelationship;
-import com.archimatetool.model.IAssociationRelationship;
-import com.archimatetool.model.ICompositionRelationship;
-import com.archimatetool.model.IFlowRelationship;
-import com.archimatetool.model.IInfluenceRelationship;
-import com.archimatetool.model.IRealizationRelationship;
-import com.archimatetool.model.IServingRelationship;
-import com.archimatetool.model.ISpecializationRelationship;
-import com.archimatetool.model.ITriggeringRelationship;
-import com.archimatetool.model.IApplicationComponent;
-import com.archimatetool.model.IApplicationCollaboration;
-import com.archimatetool.model.IApplicationInterface;
-import com.archimatetool.model.IApplicationFunction;
-import com.archimatetool.model.IApplicationInteraction;
-import com.archimatetool.model.IApplicationProcess;
-import com.archimatetool.model.IApplicationService;
-import com.archimatetool.model.IBusinessActor;
-import com.archimatetool.model.IBusinessCollaboration;
-import com.archimatetool.model.IBusinessEvent;
-import com.archimatetool.model.IBusinessFunction;
-import com.archimatetool.model.IBusinessInteraction;
-import com.archimatetool.model.IBusinessInterface;
-import com.archimatetool.model.IBusinessObject;
-import com.archimatetool.model.IBusinessProcess;
-import com.archimatetool.model.IBusinessRole;
-import com.archimatetool.model.IBusinessService;
-import com.archimatetool.model.IDataObject;
-import com.archimatetool.model.ITechnologyCollaboration;
-import com.archimatetool.model.ITechnologyEvent;
-import com.archimatetool.model.ITechnologyFunction;
-import com.archimatetool.model.ITechnologyInteraction;
-import com.archimatetool.model.ITechnologyInterface;
-import com.archimatetool.model.ITechnologyObject;
-import com.archimatetool.model.ITechnologyProcess;
-import com.archimatetool.model.ITechnologyService;
-import com.archimatetool.model.IArtifact;
-import com.archimatetool.model.IDevice;
-import com.archimatetool.model.ICommunicationNetwork;
-import com.archimatetool.model.IDistributionNetwork;
-import com.archimatetool.model.INode;
-import com.archimatetool.model.ILocation;
-import com.archimatetool.model.IEquipment;
-import com.archimatetool.model.IFacility;
-import com.archimatetool.model.IMaterial;
-import com.archimatetool.model.IJunction;
-import com.archimatetool.model.IGrouping;
-// Strategy Layer
-import com.archimatetool.model.IResource;
-import com.archimatetool.model.ICapability;
-import com.archimatetool.model.ICourseOfAction;
-import com.archimatetool.model.IValueStream;
-import com.archimatetool.model.IProduct;
-// Motivation Layer
-import com.archimatetool.model.IStakeholder;
-import com.archimatetool.model.IDriver;
-import com.archimatetool.model.IAssessment;
-import com.archimatetool.model.IGoal;
-import com.archimatetool.model.IOutcome;
-import com.archimatetool.model.IPrinciple;
-import com.archimatetool.model.IRequirement;
-import com.archimatetool.model.IConstraint;
-import com.archimatetool.model.IMeaning;
-import com.archimatetool.model.IValue;
-// Implementation & Migration Layer
-import com.archimatetool.model.IWorkPackage;
-import com.archimatetool.model.IDeliverable;
-import com.archimatetool.model.IImplementationEvent;
-import com.archimatetool.model.IPlateau;
-import com.archimatetool.model.IGap;
-// Other Layer
-import com.archimatetool.model.IContract;
-import com.archimatetool.model.IRepresentation;
-import com.archimatetool.model.ISystemSoftware;
-import com.archimatetool.model.IApplicationEvent;
+import com.archimatetool.model.IArchimatePackage;
+import com.archimatetool.model.IDiagramModelArchimateObject;
 
 /**
- * Default Label Manager - Self-initializing Singleton
+ * Holds the default label for each ArchiMate element type and applies it to new diagram objects.
+ *
+ * A type with no entry in the label map has no default label. Labels are held with "\n" line endings.
  */
 public class LabelManager {
-    
-    private static final String CONFIG_FILE = "default_labels.properties";
-    private static LabelManager instance;
-    
-    private Map<Class<?>, String> defaultLabels;
-    private File configFile;
-    private boolean initialized = false;
-    
-    // Static initialization - ensures loading as soon as the class is referenced
-    static {
-        System.out.println("[LabelManager] ========================================");
-        System.out.println("[LabelManager] 🚀 LabelManager class loaded by JVM!");
-        System.out.println("[LabelManager] Initializing singleton...");
-        instance = new LabelManager();
-        System.out.println("[LabelManager] ✓ Singleton created!");
-        System.out.println("[LabelManager] ========================================");
-    }
-    
+
+    /** Archi's name for the feature that stores a label expression */
+    public static final String LABEL_FEATURE = "labelExpression";
+
+    /** Built-in default: the specialization, if there is one, above the name */
+    public static final String STANDARD_LABEL = "${if:${specialization}:<<${specialization}>>\n}${name}";
+
+    /** Built-in default up to 1.0.1, which showed "<<>>" on elements with no specialization */
+    public static final String LEGACY_LABEL = "<<${specialization}>>\n${name}";
+
+    private final File configFile;
+    private final Set<Class<?>> elementTypes = findElementTypes();
+    private final Map<Class<?>, String> labels = new HashMap<>();
+
     /**
-     * Gets the singleton instance
+     * Objects that have been taken out of a diagram. If one comes back it was moved, or its deletion
+     * was undone, so it is not new and its label is left alone.
      */
-    public static LabelManager getInstance() {
-        return instance;
+    private final Set<Object> removedObjects = Collections.newSetFromMap(new WeakHashMap<>());
+
+    public LabelManager(File configFile) {
+        this.configFile = configFile;
+        load();
     }
-    
-    private LabelManager() {
-        System.out.println("[LabelManager] Private constructor called");
-        defaultLabels = new HashMap<>();
-        loadConfiguration();
-        registerModelListener();
-    }
-    
+
     /**
-     * Gets the default label for an element type
-     * Searches by class and all interfaces it implements
+     * Asks Archi for its element types, so that types added or dropped by an Archi release can't break the plugin
      */
-    public String getDefaultLabel(Class<?> elementClass) {
-        System.out.println("[LabelManager] Searching label for: " + elementClass.getName());
-        System.out.println("[LabelManager] Total configured labels: " + defaultLabels.size());
-        
-        // First try by direct class
-        String label = defaultLabels.get(elementClass);
-        if (label != null) {
-            System.out.println("[LabelManager] ✓ Label found by direct class: '" + label + "'");
-            return label;
-        }
-        
-        // If not found, search by interfaces the class implements
-        System.out.println("[LabelManager] Searching by interfaces...");
-        for (Class<?> interfaceClass : elementClass.getInterfaces()) {
-            System.out.println("[LabelManager]   Testing: " + interfaceClass.getName());
-            label = defaultLabels.get(interfaceClass);
-            if (label != null) {
-                System.out.println("[LabelManager] ✓ Label found by interface: " + interfaceClass.getSimpleName() + " = '" + label + "'");
-                return label;
+    private static Set<Class<?>> findElementTypes() {
+        Set<Class<?>> types = new LinkedHashSet<>();
+        EClass elementClass = IArchimatePackage.eINSTANCE.getArchimateElement();
+        for (EClassifier classifier : IArchimatePackage.eINSTANCE.getEClassifiers()) {
+            if (classifier instanceof EClass eClass && !eClass.isAbstract() && !eClass.isInterface()
+                    && elementClass.isSuperTypeOf(eClass)) {
+                types.add(eClass.getInstanceClass());
             }
         }
-        
-        // Also search in superclasses
-        Class<?> superClass = elementClass.getSuperclass();
-        if (superClass != null && superClass != Object.class) {
-            System.out.println("[LabelManager] Searching in superclass: " + superClass.getName());
-            label = getDefaultLabel(superClass);
-            if (label != null) {
-                return label;
-            }
-        }
-        
-        System.out.println("[LabelManager] ❌ No label found for this class");
-        return null;
+        return Collections.unmodifiableSet(types);
     }
-    
-    /**
-     * Sets the default label for an element type
-     */
-    public void setDefaultLabel(Class<?> elementClass, String label) {
-        if (label == null || label.trim().isEmpty()) {
-            defaultLabels.remove(elementClass);
-        } else {
-            defaultLabels.put(elementClass, label);
-        }
-        saveConfiguration();
+
+    public Set<Class<?>> getElementTypes() {
+        return elementTypes;
     }
-    
-    /**
-     * Gets all default labels
-     */
-    public Map<Class<?>, String> getAllDefaultLabels() {
-        return new HashMap<>(defaultLabels);
+
+    /** The type (such as IBusinessActor) of an element */
+    public static Class<?> getType(IArchimateElement element) {
+        return element.eClass().getInstanceClass();
     }
-    
-    /**
-     * Loads configuration from file
-     */
-    private void loadConfiguration() {
-        configFile = getConfigFile();
-        
-        // Always initialize with all defaults first
-        initializeDefaultLabels();
-        
-        // If file exists, override with user's custom settings
-        if (configFile.exists()) {
-            Properties props = new Properties();
-            try (FileInputStream fis = new FileInputStream(configFile)) {
-                props.load(fis);
-                
-                for (String key : props.stringPropertyNames()) {
-                    try {
-                        Class<?> clazz = Class.forName(key);
-                        String label = props.getProperty(key);
-                        defaultLabels.put(clazz, label);
-                    } catch (ClassNotFoundException e) {
-                        // Ignore classes that no longer exist
-                    }
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-        
-        // Always save to ensure new elements are persisted
-        saveConfiguration();
+
+    /** The default label for a type, or "" if it has none */
+    public String getDefaultLabel(Class<?> type) {
+        return labels.getOrDefault(type, "");
     }
-    
-    /**
-     * Saves configuration to file
-     */
-    private void saveConfiguration() {
-        Properties props = new Properties();
-        
-        for (Map.Entry<Class<?>, String> entry : defaultLabels.entrySet()) {
-            props.setProperty(entry.getKey().getName(), entry.getValue());
-        }
-        
-        try (FileOutputStream fos = new FileOutputStream(configFile)) {
-            props.store(fos, "Default Labels Configuration");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-    
-    /**
-     * Initializes default labels with suggested values
-     */
-    private void initializeDefaultLabels() {
-        System.out.println("[LabelManager] Initializing default labels...");
-        
-        // Application Layer (8 elements)
-        defaultLabels.put(IApplicationComponent.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationCollaboration.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationInterface.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationFunction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationInteraction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationProcess.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationService.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IApplicationEvent.class, "<<${specialization}>>\n${name}");
-        
-        // Business Layer (10 elements)
-        defaultLabels.put(IBusinessActor.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessCollaboration.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessEvent.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessFunction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessInteraction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessInterface.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessObject.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessProcess.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessRole.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IBusinessService.class, "<<${specialization}>>\n${name}");
-        
-        // Technology Layer (14 elements)
-        defaultLabels.put(IArtifact.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyCollaboration.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IDevice.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyEvent.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyFunction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyInteraction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyInterface.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ICommunicationNetwork.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IDistributionNetwork.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(INode.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyObject.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyProcess.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ITechnologyService.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ISystemSoftware.class, "<<${specialization}>>\n${name}");
-        
-        // Physical Layer (5 elements)
-        defaultLabels.put(ILocation.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(com.archimatetool.model.IPath.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IEquipment.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IFacility.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IMaterial.class, "<<${specialization}>>\n${name}");
-        
-        // Data Layer (1 element)
-        defaultLabels.put(IDataObject.class, "<<${specialization}>>\n${name}");
-        
-        // Relationships (11 elements) - Usually don't need labels, but can have names
-        defaultLabels.put(IAccessRelationship.class, "${name}");
-        defaultLabels.put(IAggregationRelationship.class, "${name}");
-        defaultLabels.put(IAssignmentRelationship.class, "${name}");
-        defaultLabels.put(IAssociationRelationship.class, "${name}");
-        defaultLabels.put(ICompositionRelationship.class, "${name}");
-        defaultLabels.put(IFlowRelationship.class, "${name}");
-        defaultLabels.put(IInfluenceRelationship.class, "${name}");
-        defaultLabels.put(IRealizationRelationship.class, "${name}");
-        defaultLabels.put(IServingRelationship.class, "${name}");
-        defaultLabels.put(ISpecializationRelationship.class, "${name}");
-        defaultLabels.put(ITriggeringRelationship.class, "${name}");
-        
-        // Other Elements (3 elements)
-        defaultLabels.put(IJunction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IGrouping.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IContract.class, "<<${specialization}>>\n${name}");
-        
-        // Strategy Layer (5 elements)
-        defaultLabels.put(IResource.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ICapability.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(ICourseOfAction.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IValueStream.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IProduct.class, "<<${specialization}>>\n${name}");
-        
-        // Motivation Layer (11 elements)
-        defaultLabels.put(IStakeholder.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IDriver.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IAssessment.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IGoal.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IOutcome.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IPrinciple.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IRequirement.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IConstraint.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IMeaning.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IValue.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IRepresentation.class, "<<${specialization}>>\n${name}");
-        
-        // Implementation & Migration Layer (5 elements)
-        defaultLabels.put(IWorkPackage.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IDeliverable.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IImplementationEvent.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IPlateau.class, "<<${specialization}>>\n${name}");
-        defaultLabels.put(IGap.class, "<<${specialization}>>\n${name}");
-        
-        System.out.println("[LabelManager] ✓ Labels initialized: " + defaultLabels.size() + " types configured");
-    }
-    
-    /**
-     * Gets the configuration file
-     */
-    private File getConfigFile() {
-        org.eclipse.core.runtime.IPath stateLocation = Platform.getStateLocation(
-            DefaultLabelPlugin.getDefault().getBundle());
-        return stateLocation.append(CONFIG_FILE).toFile();
-    }
-    
-    /**
-     * Gets the friendly class name
-     */
-    public static String getFriendlyClassName(Class<?> clazz) {
-        String simpleName = clazz.getSimpleName();
-        // Remove "I" prefix if exists
-        if (simpleName.startsWith("I") && simpleName.length() > 1) {
-            simpleName = simpleName.substring(1);
-        }
-        // Add spaces before capital letters
-        return simpleName.replaceAll("([A-Z])", " $1").trim();
-    }
-    
-    /**
-     * Registers model event listener
-     * Copied from DefaultLabelPlugin to work without depending on plugin activation
-     */
-    private void registerModelListener() {
-        System.out.println("[LabelManager] Registering model event listener...");
-        
+
+    /** Sets several default labels and saves them. An empty label means no default. */
+    public void setDefaultLabels(Map<Class<?>, String> newLabels) throws IOException {
+        Map<Class<?>, String> oldLabels = new HashMap<>(labels);
+        newLabels.forEach(this::put);
         try {
-            java.beans.PropertyChangeListener modelListener = new java.beans.PropertyChangeListener() {
-                @Override
-                public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                    // Listen to ECORE events (object creation/modification)
-                    if (com.archimatetool.editor.model.IEditorModelManager.PROPERTY_ECORE_EVENT.equals(evt.getPropertyName())) {
-                        Object newValue = evt.getNewValue();
-                        if (newValue instanceof org.eclipse.emf.common.notify.Notification) {
-                            handleNotification((org.eclipse.emf.common.notify.Notification) newValue);
-                        }
-                    }
-                }
-            };
-            
-            com.archimatetool.editor.model.IEditorModelManager.INSTANCE.addPropertyChangeListener(modelListener);
-            System.out.println("[LabelManager] ✓ Listener registered successfully!");
-            initialized = true;
-        } catch (Exception e) {
-            System.err.println("[LabelManager] ❌ ERROR registering listener: " + e.getMessage());
-            e.printStackTrace();
+            save();
+        }
+        catch (IOException ex) {
+            labels.clear();
+            labels.putAll(oldLabels);
+            throw ex;
         }
     }
-    
-    /**
-     * Processes model change notifications
-     * Copied from DefaultLabelPlugin
-     */
-    private void handleNotification(org.eclipse.emf.common.notify.Notification notification) {
-        int eventType = notification.getEventType();
-        Object notifier = notification.getNotifier();
-        Object newValue = notification.getNewValue();
-        
-        // Check if newValue is a DiagramModelArchimateObject
-        if (newValue instanceof com.archimatetool.model.IDiagramModelArchimateObject) {
-            System.out.println("[LabelManager] ✓ Diagram object detected via newValue!");
-            com.archimatetool.model.IDiagramModelArchimateObject diagramObject = 
-                (com.archimatetool.model.IDiagramModelArchimateObject) newValue;
-            applyDefaultLabelToDiagramObject(diagramObject);
+
+    private void put(Class<?> type, String label) {
+        String normalized = normalize(label);
+        if (normalized.isEmpty()) {
+            labels.remove(type);
         }
-        // Also check the notifier
-        else if (notifier instanceof com.archimatetool.model.IDiagramModelArchimateObject) {
-            com.archimatetool.model.IDiagramModelArchimateObject diagramObject = 
-                (com.archimatetool.model.IDiagramModelArchimateObject) notifier;
-            
-            // Check if it's a SET event on ArchiMate element
-            if (eventType == org.eclipse.emf.common.notify.Notification.SET && 
-                newValue instanceof com.archimatetool.model.IArchimateElement) {
-                System.out.println("[LabelManager] ✓ Diagram object detected via notifier (SET element)!");
-                applyDefaultLabelToDiagramObject(diagramObject);
+        else {
+            labels.put(type, normalized);
+        }
+    }
+
+    /** Trims a label and gives it "\n" line endings */
+    public static String normalize(String label) {
+        return label == null ? "" : label.replace("\r\n", "\n").replace('\r', '\n').trim();
+    }
+
+    private void load() {
+        for (Class<?> type : elementTypes) {
+            labels.put(type, STANDARD_LABEL);
+        }
+
+        if (!configFile.exists()) {
+            return;
+        }
+
+        Properties props = new Properties();
+        try (FileInputStream in = new FileInputStream(configFile)) {
+            props.load(in);
+        }
+        catch (IOException | IllegalArgumentException ex) {
+            ILog.of(LabelManager.class).error("Could not read the default labels", ex);
+            return;
+        }
+
+        for (Class<?> type : elementTypes) {
+            String label = props.getProperty(type.getName());
+            if (label != null) {
+                // An empty value was cleared by the user. The old built-in label is upgraded.
+                put(type, LEGACY_LABEL.equals(normalize(label)) ? STANDARD_LABEL : label);
             }
         }
     }
-    
-    /**
-     * Applies default label to diagram object
-     */
-    private void applyDefaultLabelToDiagramObject(final com.archimatetool.model.IDiagramModelArchimateObject diagramObject) {
-        if (diagramObject == null) {
-            return;
+
+    private void save() throws IOException {
+        Properties props = new Properties();
+        for (Class<?> type : elementTypes) {
+            // Cleared types are saved as empty so that they stay cleared
+            props.setProperty(type.getName(), getDefaultLabel(type));
         }
-        
-        com.archimatetool.model.IArchimateElement element = diagramObject.getArchimateElement();
-        if (element == null) {
-            System.out.println("[LabelManager] Diagram object without associated element!");
-            return;
+        try (FileOutputStream out = new FileOutputStream(configFile)) {
+            props.store(out, "Default Labels Configuration");
         }
-        
-        final String defaultLabel = getDefaultLabel(element.getClass());
-        
-        if (defaultLabel == null || defaultLabel.trim().isEmpty()) {
-            return;
-        }
-        
-        System.out.println("[LabelManager] ✓ Applying label: '" + defaultLabel + "'");
-        
-        // Apply label on SWT thread
-        org.eclipse.swt.widgets.Display display = org.eclipse.swt.widgets.Display.getDefault();
-        if (display != null && !display.isDisposed()) {
-            display.asyncExec(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (diagramObject instanceof com.archimatetool.model.IFeatures) {
-                            com.archimatetool.model.IFeatures featuresObject = 
-                                (com.archimatetool.model.IFeatures) diagramObject;
-                            featuresObject.getFeatures().putString("labelExpression", defaultLabel);
-                            System.out.println("[LabelManager] ✅ Label applied successfully!");
-                        }
-                    } catch (Exception e) {
-                        System.err.println("[LabelManager] ❌ ERROR applying label: " + e.getMessage());
-                    }
+    }
+
+    /** "IBusinessActor" becomes "Business Actor" */
+    public static String getFriendlyClassName(Class<?> clazz) {
+        return clazz.getSimpleName().replaceFirst("^I(?=[A-Z])", "").replaceAll("([A-Z])", " $1").trim();
+    }
+
+    void registerModelListener() {
+        IEditorModelManager.INSTANCE.addPropertyChangeListener(evt -> {
+            if (IEditorModelManager.PROPERTY_ECORE_EVENT.equals(evt.getPropertyName())
+                    && evt.getNewValue() instanceof Notification notification) {
+                handleNotification(notification);
+            }
+        });
+    }
+
+    void handleNotification(Notification notification) {
+        switch (notification.getEventType()) {
+            case Notification.REMOVE -> markRemoved(notification.getOldValue());
+            case Notification.REMOVE_MANY -> {
+                if (notification.getOldValue() instanceof Collection<?> objects) {
+                    objects.forEach(this::markRemoved);
                 }
-            });
+            }
+            case Notification.ADD -> objectAdded(notification.getNewValue());
+            case Notification.ADD_MANY -> {
+                if (notification.getNewValue() instanceof Collection<?> objects) {
+                    List.copyOf(objects).forEach(this::objectAdded);
+                }
+            }
+            default -> { }
         }
+    }
+
+    private void markRemoved(Object object) {
+        if (object instanceof IDiagramModelArchimateObject) {
+            removedObjects.add(object);
+        }
+    }
+
+    private void objectAdded(Object object) {
+        if (object instanceof IDiagramModelArchimateObject diagramObject && !removedObjects.contains(object)) {
+            // Wait until Archi has finished creating the object
+            Display.getDefault().asyncExec(() -> applyDefaultLabel(diagramObject));
+        }
+    }
+
+    /** Gives an object its default label, unless it already has a label */
+    void applyDefaultLabel(IDiagramModelArchimateObject diagramObject) {
+        IArchimateElement element = diagramObject.getArchimateElement();
+        if (element == null || diagramObject.eContainer() == null || !getLabel(diagramObject).isEmpty()) {
+            return;
+        }
+        String label = getDefaultLabel(getType(element));
+        if (!label.isEmpty()) {
+            diagramObject.getFeatures().putString(LABEL_FEATURE, label);
+        }
+    }
+
+    /** An object's own label expression, or "" if it has none */
+    public static String getLabel(IDiagramModelArchimateObject diagramObject) {
+        return normalize(diagramObject.getFeatures().getString(LABEL_FEATURE, ""));
     }
 }
-

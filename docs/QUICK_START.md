@@ -5,15 +5,15 @@ Get started with the Archi Default Label plugin in 5 minutes!
 ## ⚡ Installation (2 minutes)
 
 1. **Download** the plugin JAR:
-   - `com.vhsystem.defaultlabel_1.0.0.qualifier.jar`
+   - `com.vhsystem.defaultlabel_1.0.2.jar`
 
 2. **Copy** to Archi's dropins folder:
    ```bash
    # Linux/Mac
-   cp com.vhsystem.defaultlabel_1.0.0.qualifier.jar ~/.archi/dropins/
+   cp com.vhsystem.defaultlabel_1.0.2.jar ~/.archi/dropins/
    
    # Windows
-   copy com.vhsystem.defaultlabel_1.0.0.qualifier.jar %USERPROFILE%\.archi\dropins\
+   copy com.vhsystem.defaultlabel_1.0.2.jar %APPDATA%\Archi\dropins\
    ```
 
 3. **Restart** Archi completely
@@ -100,15 +100,17 @@ Result: Shows name with arrow pointing to specialization.
 
 ## ⚙️ Advanced: Bulk Update Feature
 
-The plugin can update ALL existing elements when you change configurations!
+The plugin can update existing elements when you change configurations!
 
 ### How It Works:
 
 1. Open **Tools → Manage Default Labels**
 2. Modify any label configuration
 3. Click **OK**
-4. Dialog asks: *"Labels have been modified. Update all existing elements?"*
-5. Click **Yes** to update everything, or **No** to only affect new elements
+4. If existing elements are affected, a dialog asks whether to update them
+5. Click **Yes** to update them, **No** to save the labels for new elements only, or **Cancel** to go back
+
+Custom labels are kept unless you tick **Also replace custom labels**. To give every type the same label, enter it at the top of the dialog and click **Apply to All Types**.
 
 ### Example Bulk Update:
 
@@ -123,7 +125,7 @@ The plugin can update ALL existing elements when you change configurations!
 
 ## 📊 Supported Element Types
 
-The plugin supports all **73 ArchiMate 3.x element types**:
+The plugin supports every ArchiMate element type in your version of Archi:
 
 | Layer | Examples |
 |-------|----------|

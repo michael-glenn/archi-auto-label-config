@@ -5,6 +5,32 @@ All notable changes to the Archi Default Label Plugin will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-30
+
+### Added
+- **Apply to All Types**: give every element type the same default label
+- **Cancel** button in the Manage Default Labels dialog
+- Bulk updates can be undone, and mark the model as unsaved
+- Option to replace custom labels in a bulk update (off by default)
+
+### Changed
+- A bulk update only changes the types whose default label was edited, and keeps custom labels
+- The built-in label no longer shows `<<>>` on elements with no specialization. Saved copies of the old built-in label are upgraded
+- Element types are read from Archi, so types added or removed by an Archi release no longer break the plugin
+- Line breaks are shown and entered as `\n` in the dialog
+- Requires Java 21, which the compiled 1.0.0 plugin already needed
+
+### Fixed
+- Answering **No** to the bulk update discarded the edited labels
+- Cleared default labels came back after a restart
+- Moving an element, or undoing its deletion, could reset its custom label
+- `build_final.sh` targets Java 21, finds `javac` on the PATH, and works with a Windows copy of Archi (from WSL)
+
+## [1.0.1] - 2026-12-30
+
+### Fixed
+- The plugin failed to load in Archi 5.12.1, which no longer has `ITechnologyObject`
+
 ## [1.0.0] - 2024-11-10
 
 ### Added
@@ -103,14 +129,12 @@ This is the initial release, no migration needed.
 - Preview mode for bulk updates (see changes before applying)
 - Export/import label configurations
 - Templates for common label patterns
-- Batch operations for multiple element types
 - Label validation and syntax checking
 - Custom label variable plugins
 - Support for relationship labels
 - Integration with Archi model exchange format
 
 ### Under Consideration
-- Conditional label expressions (if/else logic)
 - Label formatting options (font, color, size)
 - Per-model configuration overrides
 - Label history and undo beyond Archi's default
@@ -121,6 +145,8 @@ This is the initial release, no migration needed.
 
 ## Version History Summary
 
+- **1.0.2** (2026-12-30) - Same label for all types, safer bulk updates with undo
+- **1.0.1** (2026-12-30) - Archi 5.12.1 compatibility
 - **1.0.0** (2024-11-10) - Initial release with automatic labels and bulk update
 
 ---
