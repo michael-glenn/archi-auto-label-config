@@ -6,6 +6,10 @@
 
 An Archi plugin that automatically applies configurable label expressions to ArchiMate elements when they are created in diagrams.
 
+> **Thank you to the original author**
+>
+> This is a fork of [archi-auto-label-config](https://github.com/titorecbr/archi-auto-label-config), created by **Victor Carvalho** (VH System). Many thanks to Victor for designing and building this plugin, and for sharing it with the Archi community under the MIT License. This fork builds on that work with support for Archi 5.12.1, one label for all element types, and safer bulk updates.
+
 ## 🎯 Purpose
 
 When working with large ArchiMate models in Archi, you often want elements to display specific information using label expressions (like `${name}`, `${type}`, or `${specialization}`). Normally, you have to manually set these expressions for each element after creation.
